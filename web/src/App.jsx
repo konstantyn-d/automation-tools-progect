@@ -7,6 +7,7 @@ import Catalog from './pages/Catalog.jsx'
 import Course from './pages/Course.jsx'
 import Lesson from './pages/Lesson.jsx'
 import Login from './pages/Login.jsx'
+import NewPassword from './pages/NewPassword.jsx'
 import Account from './pages/Account.jsx'
 import AdminLayout from './pages/admin/AdminLayout.jsx'
 import Overview from './pages/admin/Overview.jsx'
@@ -17,6 +18,7 @@ import Members from './pages/admin/Members.jsx'
 import Support from './pages/admin/Support.jsx'
 import DemoSwitch from './components/DemoSwitch.jsx'
 import ComingSoon from './pages/ComingSoon.jsx'
+import { LIVE } from './lib/supabase.js'
 
 function scrollToId(id) {
   if (id === 'top') {
@@ -62,6 +64,7 @@ export default function App() {
         <Route path="/courses/:slug" element={<Course />} />
         <Route path="/courses/:slug/:nr" element={<Lesson />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/new-password" element={<NewPassword />} />
         <Route path="/account" element={<Account />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Overview />} />
@@ -76,7 +79,7 @@ export default function App() {
           element={<ComingSoon label="404" title="This page does not exist." text="The link may be old. The courses are still where they were." />}
         />
       </Routes>
-      <DemoSwitch />
+      {!LIVE && <DemoSwitch />}
     </>
   )
 }

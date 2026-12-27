@@ -4,13 +4,12 @@ import { invoiceNumber, structuredReference } from '../lib/invoice.js'
 import { COURSES, findCourse } from './courses.js'
 import { PLANS } from './site.js'
 
-// Sample data for the admin panel. There is no database yet, so this file
+// Sample data for the admin panel in demo mode (no Supabase connected). This file
 // builds a believable month of LoopCasts: customers, orders, invoices, bank lines,
 // members and support mails. Everything is dated relative to today, so the panel
-// always looks current. Later the same shapes come from the database.
+// always looks current. lib/adminData.js reads the same shapes from the database.
 
 const DAY = 86400000
-export const PRICE = Object.fromEntries(PLANS.map((p) => [p.id, p.price]))
 export const PRODUCT_NAME = {
   yearly: 'Yearly subscription',
   monthly: 'Monthly subscription',
@@ -24,7 +23,7 @@ const isoDay = (date) => iso(date).slice(0, 10)
 
 export function productLabel(order) {
   if (order.product === 'single') return `Single course: ${findCourse(order.course)?.title || order.course}`
-  return PRODUCT_NAME[order.product]
+  return PRODUCT_NAME[order.product] || 'Unknown product'
 }
 
 // --- customers -----------------------------------------------------------------------------
@@ -82,7 +81,7 @@ function pick(rand, list) {
 }
 
 export function priceFor(product, customer) {
-  const excl = PRICE[product]
+  const excl = PLANS.find((p) => p.id === product).price
   const v = calculateVat({ priceExcl: excl, country: customer.country, isCompany: !!customer.company, vatNumber: customer.vatNumber })
   return { excl, vat: v.vat, total: v.total, vatNote: v.note }
 }
@@ -454,7 +453,7 @@ export function invoiceState(invoice, now = new Date()) {
 
 export function memberState(member, now = new Date()) {
   if (member.access === 'closed') return 'closed'
-  if (!member.plan) return 'active' // single courses never end
+  if (!member.plan || !member.end) return 'active' // single courses never end
   const days = (new Date(member.end) - now) / DAY
   if (days < 0) return 'expired-open'
   if (days <= 30) return 'ending'

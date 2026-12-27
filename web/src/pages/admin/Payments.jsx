@@ -12,9 +12,21 @@ const RULES = [
   ['4', 'Nothing fits', 'The line waits for a person. Nothing is ever matched by guessing.'],
 ]
 
+// The upload form of n8n workflow 2.
+const BANK_FORM = import.meta.env.VITE_BANK_FORM_URL || 'http://localhost:5678/form/bank-statement'
+
+// What register_payment() in the database answers. The welcome e-mail is n8n's job and only goes
+// out for payments n8n matched itself, so after matching by hand a person tells the customer.
+const OUTCOME = {
+  paid: 'paid, access is open. Let the customer know',
+  paid_too_much: 'paid too much, access is open. Refund the rest',
+  partly_paid: 'partly paid, the invoice stays open',
+  paid_no_customer: 'paid, but there is no customer to give access to',
+}
+
 export default function Payments() {
-  const { data, importLines, sampleBankLines, matchLine, assignLine, ignoreLine } = useAdmin()
-  const { say } = useOutletContext()
+  const { live, data, importLines, sampleBankLines, matchLine, assignLine, ignoreLine, matchPayment, closeBankLine } = useAdmin()
+  const { say, act } = useOutletContext()
   const [tab, setTab] = useParam('tab', 'todo')
   const [openId, setOpen] = useParam('open')
   const [running, setRunning] = useState(false)
@@ -101,7 +113,23 @@ export default function Payments() {
   const suggested = line?.invoice && data.invoices.find((i) => i.number === line.invoice)
   const who = (inv) => {
     const c = data.customers.find((x) => x.id === inv.customerId)
-    return c.company || c.name
+    return c?.company || c?.name || inv.customerName
+  }
+
+  const match = async (invoice) => {
+    if (!live) {
+      assignLine(line.id, invoice.number)
+      say(`Matched to ${invoice.number}, access given`)
+    } else if (!(await act(() => matchPayment(line, invoice), (outcome) => `${invoice.number}: ${OUTCOME[outcome]}`))) return
+    setOpen('')
+  }
+  const setAside = async () => {
+    const note = line.booked ? line.note : 'Not a customer payment'
+    if (!live) {
+      ignoreLine(line.id, note)
+      say('Line set aside')
+    } else if (!(await act(() => closeBankLine(line, note), 'Done, off the list'))) return
+    setOpen('')
   }
 
   useEffect(() => setPick(''), [openId])
@@ -109,29 +137,35 @@ export default function Payments() {
   const footer =
     line && ['check', 'unmatched', 'new'].includes(line.status) ? (
       <>
-        {suggested && suggested.status === 'open' && (
-          <button className="key key--dark" onClick={() => { assignLine(line.id, suggested.number); say(`Matched to ${suggested.number}, access given`); setOpen('') }}>
+        {suggested && suggested.status === 'open' && !line.booked && (
+          <button className="key key--dark" onClick={() => match(suggested)}>
             Confirm {suggested.number}
           </button>
         )}
-        <button className="key key--light" onClick={() => { ignoreLine(line.id, 'Not a customer payment'); say('Line set aside'); setOpen('') }}>
-          Not a customer payment
+        <button className="key key--light" onClick={setAside}>
+          {line.booked ? 'Done, off the list' : 'Not a customer payment'}
         </button>
       </>
     ) : null
 
   return (
     <div className="ad-page">
-      <PageHead eyebrow="Payments" title="Bank lines in, invoices paid." soft="Load the bank export and let matching do the rest.">
-        <button className="key key--light key--sm" onClick={() => fileRef.current?.click()}>Import CSV</button>
-        <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={onFile} />
-        <button className="key key--light key--sm" onClick={loadSample}>Load today's bank file</button>
-        <button className="key key--dark key--sm" disabled={!fresh.length || running} onClick={run}>
-          {running ? 'Matching…' : `Run matching${fresh.length ? ` (${fresh.length})` : ''}`}
-        </button>
+      <PageHead eyebrow="Payments" title="Bank lines in, invoices paid." soft={live ? 'n8n reads the bank export. What it cannot match waits here.' : 'Load the bank export and let matching do the rest.'}>
+        {live ? (
+          <a className="key key--dark key--sm" href={BANK_FORM} target="_blank" rel="noreferrer">Upload a bank export ↗</a>
+        ) : (
+          <>
+            <button className="key key--light key--sm" onClick={() => fileRef.current?.click()}>Import CSV</button>
+            <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={onFile} />
+            <button className="key key--light key--sm" onClick={loadSample}>Load today's bank file</button>
+            <button className="key key--dark key--sm" disabled={!fresh.length || running} onClick={run}>
+              {running ? 'Matching…' : `Run matching${fresh.length ? ` (${fresh.length})` : ''}`}
+            </button>
+          </>
+        )}
       </PageHead>
 
-      {counts === 0 && !running && (
+      {!live && counts === 0 && !running && (
         <div className="ad-hint">
           <b>Nothing to match right now.</b> Press <em>Load today's bank file</em> to bring in a sample export with a few tricky lines, or{' '}
           <button className="ad-link" onClick={downloadSample}>download the sample CSV</button> and import it yourself.
@@ -144,7 +178,7 @@ export default function Payments() {
           <summary>How matching decides</summary>
           <ol>
             {RULES.map(([n, t, d]) => (
-              <li key={n}><b>{t}</b>{d}</li>
+              <li key={n}><b>{t}</b>{live && n === '3' ? 'No reference, but exactly one open invoice has the same amount and the name fits. When several fit, a person chooses.' : d}</li>
             ))}
           </ol>
         </details>
@@ -201,7 +235,7 @@ export default function Payments() {
                 suggested && ['Invoice', `${suggested.number} · ${who(suggested)} · ${euro(suggested.total)}`],
               ]}
             />
-            {['check', 'unmatched', 'new'].includes(line.status) && (
+            {['check', 'unmatched', 'new'].includes(line.status) && !line.booked && (
               <>
                 <h3 className="ad-sub">Match by hand</h3>
                 <p className="ad-note">Open invoices, closest amount first.</p>
@@ -217,7 +251,7 @@ export default function Payments() {
                     </li>
                   ))}
                 </ul>
-                <button className="key key--light key--sm" disabled={!pick} onClick={() => { assignLine(line.id, pick); say(`Matched to ${pick} by hand`); setOpen('') }}>
+                <button className="key key--light key--sm" disabled={!pick} onClick={() => match(openInvoices.find((i) => i.number === pick))}>
                   Match to {pick || '…'}
                 </button>
               </>

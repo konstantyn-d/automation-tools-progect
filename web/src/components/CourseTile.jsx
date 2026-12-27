@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { topicLabel } from '../data/courses.js'
+import { coursePrice, showPrice } from '../data/site.js'
 import { highlight } from '../lib/search.jsx'
 
 // A course in a ruled grid: number and topic, title, summary, price. No cover for now.
@@ -22,7 +23,7 @@ export default function CourseTile({ course, query = '', lesson = null, isNew = 
         <span>
           {course.level} · {course.videos} lessons · {course.duration}
         </span>
-        <span className={`tile__price ${owned ? 'is-owned' : ''}`}>{owned ? 'In your account' : '€39'}</span>
+        <span className={`tile__price ${owned ? 'is-owned' : ''}`}>{owned ? 'In your account' : showPrice(coursePrice(course))}</span>
       </footer>
     </Link>
   )

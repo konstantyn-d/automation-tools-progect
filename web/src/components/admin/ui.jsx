@@ -38,6 +38,7 @@ const STATUS = {
   review: ['warn', 'Needs a person'],
   failed: ['error', 'Step failed'],
   cancelled: ['', 'Cancelled'],
+  legacy: ['', 'Old system'],
   // invoices
   paid: ['ok', 'Paid'],
   open: ['info', 'Open'],

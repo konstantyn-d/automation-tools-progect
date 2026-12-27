@@ -5,7 +5,7 @@ import Player, { toClock, toSeconds } from '../components/Player.jsx'
 import GlyphField from '../components/GlyphField.jsx'
 import { CheckIcon, LockIcon } from '../components/icons.jsx'
 import ComingSoon from './ComingSoon.jsx'
-import { findCourse } from '../data/site.js'
+import { coursePrice, findCourse, price, showPrice } from '../data/site.js'
 import { canWatch, useSession } from '../lib/session.jsx'
 import '../styles/course.css'
 
@@ -39,10 +39,10 @@ function Paywall({ course }) {
         </p>
         <div className="paywall__actions">
           <Link to="/order?product=monthly" className="key key--heat">
-            Get access · from €15 a month
+            Get access · from {price('monthly')} a month
           </Link>
           <Link to={`/order?product=single&course=${course.slug}`} className="key key--light">
-            Only this course · €39
+            Only this course · {showPrice(coursePrice(course))}
           </Link>
         </div>
         <p className="paywall__fine">

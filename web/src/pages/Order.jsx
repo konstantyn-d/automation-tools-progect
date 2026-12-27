@@ -1,18 +1,20 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { PLANS } from '../data/site.js'
+import { PLANS, coursePrice, showPrice } from '../data/site.js'
 import { COURSES, TOPICS, findCourse } from '../data/courses.js'
 import { COUNTRIES, EU_COUNTRIES, calculateVat, euro, looksLikeVatNumber } from '../lib/vat.js'
 import { useSession } from '../lib/session.jsx'
 import { useAdmin } from '../lib/adminStore.jsx'
+import { LIVE } from '../lib/supabase.js'
 import '../styles/order.css'
 
-// Where the order goes. Empty = demo mode: the form validates and shows the result, nothing is sent.
+// Where the order goes: the webhook of n8n workflow 1. The order never goes straight into the
+// database, because n8n checks it first. Empty, without Supabase = demo mode: the form validates
+// and shows the result, nothing is sent.
 const WEBHOOK_URL = import.meta.env.VITE_ORDER_WEBHOOK_URL || ''
 
 const EMPTY = {
   product: 'yearly',
-  course: COURSES[0].slug,
   firstName: '',
   lastName: '',
   email: '',
@@ -71,24 +73,36 @@ function Field({ label, name, values, errors, onChange, optional, ...input }) {
 
 export default function Order() {
   const [params] = useSearchParams()
+  const { member, signIn } = useSession()
   const [values, setValues] = useState(() => ({
     ...EMPTY,
     product: PLANS.some((p) => p.id === params.get('product')) ? params.get('product') : 'yearly',
     course: COURSES.some((c) => c.slug === params.get('course')) ? params.get('course') : COURSES[0].slug,
   }))
-  const { member, signIn } = useSession()
   const { placeOrder, payFromSite } = useAdmin()
   const navigate = useNavigate()
   const [touched, setTouched] = useState(false)
   const [state, setState] = useState({ status: 'idle' }) // idle | sending | done | failed
 
+  // Somebody who is signed in does not type this again. What was typed already stays.
+  useEffect(() => {
+    if (member?.role !== 'member') return
+    setValues((v) => ({
+      ...v,
+      firstName: v.firstName || member.firstName,
+      lastName: v.lastName || member.lastName,
+      email: v.email || member.email,
+    }))
+  }, [member])
+
   const set = (name, value) => setValues((v) => ({ ...v, [name]: value }))
   const plan = PLANS.find((p) => p.id === values.product)
+  const amount = values.product === 'single' ? coursePrice(findCourse(values.course)) : plan.price
   const isCompany = values.customerType === 'company'
   const errors = useMemo(() => validate(values), [values])
   const shown = touched ? errors : {}
   const vat = calculateVat({
-    priceExcl: plan.price,
+    priceExcl: amount,
     country: values.country,
     isCompany,
     vatNumber: values.vatNumber,
@@ -108,7 +122,7 @@ export default function Order() {
       orderedAt: new Date().toISOString(),
       product: values.product,
       course: values.product === 'single' ? values.course : null,
-      priceExcl: plan.price,
+      priceExcl: amount,
       customer: {
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
@@ -142,6 +156,7 @@ export default function Order() {
         setState({ status: 'done', payload, demo: false, totals: vat, invoice: answer.invoice })
         return
       }
+      if (LIVE) throw new Error('ordering is not switched on yet')
       await new Promise((resolve) => setTimeout(resolve, 900))
       // demo mode: the order goes into the admin panel's sample data, like n8n does for real
       const placed = placeOrder(payload, vat)
@@ -163,7 +178,7 @@ export default function Order() {
       number: placed.number,
       date: iso(today),
       product: payload.product === 'single' ? `Single course: ${findCourse(payload.course).title}` : plan.name,
-      excl: plan.price,
+      excl: amount,
       vat: totals.vat,
       total: totals.total,
       reference: placed.reference,
@@ -258,7 +273,7 @@ export default function Order() {
                 <label key={p.id} className={`choice ${values.product === p.id ? 'choice--on' : ''}`}>
                   <input type="radio" name="product" checked={values.product === p.id} onChange={() => set('product', p.id)} />
                   <span className="choice__name">{p.name}</span>
-                  <span className="choice__price">€{p.price}</span>
+                  <span className="choice__price">{showPrice(p.price)}</span>
                   <span className="choice__unit">{p.unit}</span>
                 </label>
               ))}
@@ -364,7 +379,7 @@ export default function Order() {
             <p className="summary__blurb">{plan.blurb}</p>
           )}
           <dl>
-            <div><dt>Price</dt><dd>{euro(plan.price)}</dd></div>
+            <div><dt>Price</dt><dd>{euro(amount)}</dd></div>
             <div><dt>{vat.note}</dt><dd>{euro(vat.vat)}</dd></div>
             <div className="summary__total"><dt>Total</dt><dd>{euro(vat.total)}</dd></div>
           </dl>

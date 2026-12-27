@@ -4,8 +4,8 @@ import { useSession } from '../lib/session.jsx'
 import { DEMO_MEMBER, DEMO_STAFF } from '../data/member.js'
 import '../styles/demo.css'
 
-// TEMPORARY. There are no real accounts yet, so this switch lets you look at the site
-// as a visitor, a paying member or someone from the office. Remove it once login is real.
+// Demo mode only (no Supabase connected): look at the site as a visitor, a paying member or
+// someone from the office. With real accounts it is not on the page.
 const KEY = 'loopcasts.demoSwitch'
 
 function readHidden() {
