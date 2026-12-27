@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import CourseArt from '../components/CourseArt.jsx'
 import { PlayIcon } from '../components/icons.jsx'
 import { PLANS } from '../data/site.js'
 import { DEMO_STAFF } from '../data/member.js'
@@ -20,9 +19,7 @@ function CourseRow({ course, watched }) {
   const done = !next
   return (
     <li className="mycourse">
-      <Link to={`/courses/${course.slug}`} className="mycourse__art" aria-label={course.title}>
-        <CourseArt name={course.art} tone={course.tone} slug={course.slug} />
-      </Link>
+      <span className="mycourse__nr">{course.nr}</span>
       <div className="mycourse__body">
         <Link to={`/courses/${course.slug}`} className="mycourse__title">{course.title}</Link>
         <div className="progress" aria-hidden="true">

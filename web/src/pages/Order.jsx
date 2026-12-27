@@ -211,7 +211,7 @@ export default function Order() {
             <li><b>01</b>We check your details and create invoice and payment reference.</li>
             <li><b>02</b>You get the invoice by e-mail at {state.payload.customer.email}.</li>
             <li><b>03</b>You pay by bank transfer and mention the reference.</li>
-            <li><b>04</b>Your payment is matched and your login arrives by itself.</li>
+            <li><b>04</b>As soon as the payment is in, your login arrives by e-mail.</li>
           </ol>
           {state.invoice && (
             <div className="order__invoice">
@@ -348,7 +348,7 @@ export default function Order() {
             </p>
           )}
 
-          <button className="key key--dark order__submit" disabled={state.status === 'sending'}>
+          <button className="key key--heat order__submit" disabled={state.status === 'sending'}>
             {state.status === 'sending' ? 'Sending…' : 'Place order'} <span className="arrow">→</span>
           </button>
         </form>
@@ -369,8 +369,8 @@ export default function Order() {
             <div className="summary__total"><dt>Total</dt><dd>{euro(vat.total)}</dd></div>
           </dl>
           <p className="summary__fine">
-            You pay by bank transfer after you receive the invoice. Your login arrives when the payment is
-            matched, usually within minutes of the bank file coming in.
+            You pay by bank transfer after you receive the invoice. Your login arrives by e-mail as soon as
+            the payment is in.
           </p>
         </aside>
       </div>

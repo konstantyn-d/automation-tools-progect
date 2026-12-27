@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CheckIcon } from './icons.jsx'
 import { useInView } from '../lib/useInView.js'
 import { STEPS, playRun } from '../lib/pipeline.js'
 import '../styles/pipeline.css'
@@ -13,13 +14,7 @@ const CUSTOMER_VIEW = {
 }
 
 function StatusMark({ status }) {
-  if (status === 'done') {
-    return (
-      <svg className="pixel node__mark" viewBox="0 0 7 6" width="14" height="12" aria-hidden="true">
-        <path fill="currentColor" d="M5 0h2v2H5zM4 2h2v1H4zM3 3h2v1H3zM0 2h2v2H0zM1 4h3v1H1zM2 5h1v1H2z" />
-      </svg>
-    )
-  }
+  if (status === 'done') return <CheckIcon size={1.5} className="node__mark" />
   if (status === 'error') return <span className="node__mark node__mark--x">!</span>
   return <span className="node__dot" />
 }

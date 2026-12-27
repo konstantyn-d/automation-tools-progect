@@ -1,12 +1,12 @@
 import { Link, useParams } from 'react-router-dom'
-import CourseArt from '../components/CourseArt.jsx'
-import CourseCover from '../components/CourseCover.jsx'
+import CourseTile from '../components/CourseTile.jsx'
+import GlyphField from '../components/GlyphField.jsx'
 import LessonList from '../components/LessonList.jsx'
 import { CheckIcon, PlayIcon } from '../components/icons.jsx'
 import ComingSoon from './ComingSoon.jsx'
 import { COURSES, findCourse, topicLabel } from '../data/courses.js'
 import { hasCourse, useSession } from '../lib/session.jsx'
-import '../styles/courses.css'
+import '../styles/catalog.css'
 import '../styles/course.css'
 
 // One course: what it is about, what you learn, and every lesson in it.
@@ -31,6 +31,7 @@ export default function Course() {
   return (
     <main className="course">
       <section className="container course__head">
+        <GlyphField kind="hills" />
         <div className="course__intro">
           <nav className="crumbs" aria-label="Breadcrumb">
             <Link to="/courses">All courses</Link>
@@ -57,13 +58,13 @@ export default function Course() {
               <p>
                 {watched.length} of {course.videos} lessons watched
               </p>
-              <Link to={`/courses/${course.slug}/${next.nr}`} className="key key--dark">
+              <Link to={`/courses/${course.slug}/${next.nr}`} className="key key--heat">
                 <PlayIcon size={1.5} /> {watched.length ? `Continue with lesson ${next.nr}` : 'Start the course'}
               </Link>
             </div>
           ) : (
             <div className="course__actions">
-              <Link to={`/courses/${course.slug}/1`} className="key key--dark">
+              <Link to={`/courses/${course.slug}/1`} className="key key--heat">
                 <PlayIcon size={1.5} /> Watch lesson 1 for free
               </Link>
               <Link to={`/order?product=single&course=${course.slug}`} className="key key--light">
@@ -73,11 +74,6 @@ export default function Course() {
           )}
         </div>
 
-        <div className="course__cover cover-mount">
-          <div className="cover cover--static">
-            <CourseArt name={course.art} tone={course.tone} slug={course.slug} />
-          </div>
-        </div>
       </section>
 
       <section className="container course__body">
@@ -109,7 +105,7 @@ export default function Course() {
                 €15<em>per month</em>
               </span>
             </div>
-            <Link to="/order?product=monthly" className="key key--dark">
+            <Link to="/order?product=monthly" className="key key--heat">
               Get a subscription <span className="arrow">→</span>
             </Link>
             <div className="buybox__option">
@@ -138,11 +134,9 @@ export default function Course() {
             See all <span aria-hidden="true">→</span>
           </Link>
         </div>
-        <div className="covers">
-          {others.map((c) => (
-            <div key={c.slug} className="cover-mount">
-              <CourseCover course={c} />
-            </div>
+        <div className="tiles tiles--three">
+          {others.map((c, i) => (
+            <CourseTile key={c.slug} course={c} owned={hasCourse(member, c)} index={i} />
           ))}
         </div>
       </section>

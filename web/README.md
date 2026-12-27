@@ -45,7 +45,7 @@ src/
   App.jsx             routes and the navigation bar
   pages/              one file per page
   sections/           the blocks of the landing page, top to bottom
-  components/         shared pieces: navigation, course cover, lesson list, player, pipeline, pixel art
+  components/         shared pieces: navigation, course tile, course finder, lesson list, player, pipeline
   pages/admin/        the six admin screens and their frame
   components/admin/   shared admin pieces: tabs, search, drawer, status labels
   components/DemoSwitch.jsx   TEMPORARY: view the site as visitor, member or staff
@@ -85,7 +85,12 @@ course is free, a subscription or team licence opens everything until its end da
 course opens that one course for good.
 
 Plain React with plain CSS. No UI kit and no animation library: the animations are CSS keyframes
-and the pixel art is SVG rectangles drawn in code.
+and the moving backgrounds are plain text characters drawn on a canvas
+(`components/GlyphField.jsx`, `components/HeroLoop.jsx`). They stand still for people who ask for less motion.
+
+**The look:** a light grey sheet with thin ruled lines, square cells that share their borders, Inter for
+text, Geist Mono for small labels and one bright colour, orange. All tokens are at the top of
+`styles/global.css`. Courses have no cover pictures for now.
 
 ## How the site connects to the automation
 
@@ -153,8 +158,4 @@ no bank or payment provider is connected.
 
 ## Credits
 
-Fonts: Inter, IBM Plex Mono and Departure Mono, all under the SIL Open Font License.
-
-Course cover photos (`src/assets/covers/`, one file per course slug) come from
-[Unsplash](https://unsplash.com) and are used under the [Unsplash License](https://unsplash.com/license).
-The landing page picture (`src/assets/hero-park.webp`) is a generated illustration supplied by the project owner.
+Fonts: Inter and Geist Mono, both under the SIL Open Font License.
