@@ -68,7 +68,7 @@ export default function Login() {
               </label>
             )}
             {error && <span className="field__error" role="alert">{error}</span>}
-            <button className="key key--dark">
+            <button className="key key--heat">
               {mode === 'signin' ? 'Sign in' : 'Send me the link'} <span className="arrow">→</span>
             </button>
             <button type="button" className="login__link" onClick={() => { setError(''); setMode(mode === 'signin' ? 'reset' : 'signin') }}>

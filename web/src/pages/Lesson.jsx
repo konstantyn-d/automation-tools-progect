@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import LessonList from '../components/LessonList.jsx'
 import Player, { toClock, toSeconds } from '../components/Player.jsx'
+import GlyphField from '../components/GlyphField.jsx'
 import { CheckIcon, LockIcon } from '../components/icons.jsx'
 import ComingSoon from './ComingSoon.jsx'
 import { findCourse } from '../data/site.js'
@@ -25,9 +26,7 @@ function Paywall({ course }) {
   return (
     <div className="screen screen--locked">
       <div className="screen__stage">
-        <span className="screen__nodes" aria-hidden="true">
-          <i /><i /><i /><i />
-        </span>
+        <GlyphField kind="hall" cell={8} still />
       </div>
       <div className="paywall">
         <span className="paywall__icon">
@@ -39,7 +38,7 @@ function Paywall({ course }) {
           its own.
         </p>
         <div className="paywall__actions">
-          <Link to="/order?product=monthly" className="key key--dark">
+          <Link to="/order?product=monthly" className="key key--heat">
             Get access · from €15 a month
           </Link>
           <Link to={`/order?product=single&course=${course.slug}`} className="key key--light">

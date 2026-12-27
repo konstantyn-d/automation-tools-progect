@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import GlyphField from '../components/GlyphField.jsx'
 import CourseTile from '../components/CourseTile.jsx'
+import { SearchIcon } from '../components/icons.jsx'
 import { COURSES, LEVELS, TOPICS } from '../data/courses.js'
 import { matchCourse } from '../lib/search.jsx'
 import { hasCourse, useSession } from '../lib/session.jsx'
-import '../styles/courses.css'
 import '../styles/catalog.css'
 
 const SORTS = [
@@ -74,21 +75,18 @@ export default function Catalog() {
 
   return (
     <main className="catalog">
-      <div className="courses__grid-bg" aria-hidden="true" />
+      <GlyphField kind="hills" />
       <div className="container catalog__inner">
         <header className="catalog__head">
           <p className="eyebrow">Catalogue</p>
           <h1 className="h-section">
-            All {COURSES.length} courses. <span className="soft">Lesson 1 of each one is free to watch.</span>
+            All {COURSES.length} courses. <em>Lesson 1 is always free.</em>
           </h1>
         </header>
 
         <div className="finder">
           <label className="finder__search">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
-              <path d="M10.5 10.5 14 14" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-            </svg>
+            <SearchIcon size={2.5} />
             <span className="sr-only">Search courses</span>
             <input
               id="catalog-search"
@@ -188,11 +186,7 @@ export default function Catalog() {
           </div>
         ) : (
           <div className="catalog__empty">
-            <svg className="pixel" viewBox="0 0 16 12" width="96" height="72" aria-hidden="true">
-              <path fill="#d7d5cf" d="M2 1h7v1h1v1h1v4h-1v1H9v1H2V8H1V7H0V3h1V2h1z" />
-              <path fill="#f5f5f2" d="M3 3h5v1h1v2H8v1H3V6H2V4h1z" />
-              <path fill="#8e8c8b" d="M10 9h2v1h1v1h1v1h-2v-1h-1v-1h-1z" />
-            </svg>
+            <SearchIcon size={5} />
             <h2>Nothing found{query && ` for “${query}”`}</h2>
             <p>Try a shorter word, or one of these:</p>
             <div className="catalog__suggest">
@@ -210,7 +204,7 @@ export default function Catalog() {
             <strong>Want all of them?</strong>
             <p>A subscription opens every course, and the two new lessons that come out each week.</p>
           </div>
-          <Link to="/order?product=monthly" className="key key--dark">
+          <Link to="/order?product=monthly" className="key key--heat">
             From €15 a month <span className="arrow">→</span>
           </Link>
         </aside>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import GlyphField from './GlyphField.jsx'
 import { PauseIcon, PlayIcon } from './icons.jsx'
 
 const SPEEDS = [1, 1.5, 2]
@@ -15,7 +16,7 @@ export function toClock(seconds) {
 
 // The lesson player. There is no video file behind it yet: it shows an animated
 // stand-in and keeps real time, so chapters, progress and "watched" already work.
-// Later the stand-in screen is replaced by the embed of the video host.
+// Later the stand-in is replaced by the embed of the video host.
 export default function Player({ lesson, chapters, seek, onFinished }) {
   const duration = toSeconds(lesson.time)
   const [playing, setPlaying] = useState(false)
@@ -47,7 +48,6 @@ export default function Player({ lesson, chapters, seek, onFinished }) {
     if (time >= duration) setTime(0)
     setPlaying((p) => !p)
   }
-  const step = Math.min(3, Math.floor((time / duration) * 4)) // which of the four nodes is "live"
 
   return (
     <div className={`screen ${playing ? 'is-playing' : ''}`}>
@@ -55,11 +55,7 @@ export default function Player({ lesson, chapters, seek, onFinished }) {
         <span className="screen__badge">
           Lesson {lesson.nr} · {lesson.title}
         </span>
-        <span className="screen__nodes" aria-hidden="true">
-          {[0, 1, 2, 3].map((n) => (
-            <i key={n} className={n < step ? 'is-done' : n === step && (playing || time > 0) ? 'is-live' : ''} />
-          ))}
-        </span>
+        <GlyphField kind="hall" cell={8} still={!playing} />
         {!playing && (
           <span className="screen__big">
             <PlayIcon size={3} />

@@ -13,12 +13,8 @@ const LINKS = [
 export function Wordmark() {
   return (
     <span className="wordmark">
-      <svg className="pixel" width="22" height="14" viewBox="0 0 11 7" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M1 0h3v1h1v1h1V1h1V0h3v1h1v5h-1v1H7V6H6V5H5v1H4v1H1V6H0V1h1zm1 2v3h2V4h1V3H4V2zm5 0v1H6v1h1v1h2V2z"
-          fillRule="evenodd"
-        />
+      <svg width="28" height="16" viewBox="0 0 28 16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+        <path d="M14 8c-2.2-3-4-5.5-7-5.5a5.5 5.5 0 0 0 0 11c3 0 4.8-2.5 7-5.5s4-5.5 7-5.5a5.5 5.5 0 0 1 5 7.8" />
       </svg>
       LoopCasts
     </span>
@@ -27,21 +23,8 @@ export function Wordmark() {
 
 export default function Nav({ onNav }) {
   const { pathname } = useLocation()
-  const [solid, setSolid] = useState(pathname !== '/')
   const [open, setOpen] = useState(false)
   const { member } = useSession()
-
-  // Over the illustrated hero the bar is transparent; after scrolling it turns into paper.
-  useEffect(() => {
-    if (pathname !== '/') {
-      setSolid(true)
-      return
-    }
-    const onScroll = () => setSolid(window.scrollY > window.innerHeight - 120)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [pathname])
 
   useEffect(() => setOpen(false), [pathname])
 
@@ -51,7 +34,7 @@ export default function Nav({ onNav }) {
   }
 
   return (
-    <nav className={`nav ${solid ? 'nav--solid' : ''} ${open ? 'nav--open' : ''}`} aria-label="Main">
+    <nav className={`nav ${open ? 'nav--open' : ''}`} aria-label="Main">
       <div className="nav__inner">
         <Link to="/" className="nav__brand" onClick={() => go('top')}>
           <Wordmark />
@@ -73,7 +56,7 @@ export default function Nav({ onNav }) {
 
         <div className="nav__actions">
           {member ? (
-            <Link to={member.role === 'staff' ? '/admin' : '/account'} className={`key key--sm ${solid ? 'key--dark' : 'key--light'}`}>
+            <Link to={member.role === 'staff' ? '/admin' : '/account'} className="key key--heat">
               {member.role === 'staff' ? 'Admin' : 'My courses'}
             </Link>
           ) : (
@@ -81,7 +64,7 @@ export default function Nav({ onNav }) {
               <Link to="/login" className="nav__link nav__signin">
                 Sign in
               </Link>
-              <button className={`key key--sm ${solid ? 'key--dark' : 'key--light'}`} onClick={() => go('pricing')}>
+              <button className="key key--heat" onClick={() => go('pricing')}>
                 Get access
               </button>
             </>

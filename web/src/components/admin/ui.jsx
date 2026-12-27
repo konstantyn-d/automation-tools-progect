@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CloseIcon, SearchIcon } from '../icons.jsx'
+import { CheckIcon, CloseIcon, SearchIcon } from '../icons.jsx'
 import { euro } from '../../lib/vat.js'
 
 // Small building blocks shared by the admin screens.
@@ -171,9 +171,7 @@ export function Fields({ rows }) {
 export function Empty({ title, text }) {
   return (
     <div className="ad-empty">
-      <svg className="pixel" width="40" height="32" viewBox="0 0 10 8" aria-hidden="true">
-        <path fill="currentColor" d="M1 1h8v1H1zM0 2h1v5H0zM9 2h1v5H9zM1 7h8v1H1zM3 4h1v1H3zM6 4h1v1H6z" />
-      </svg>
+      <CheckIcon size={4} />
       <b>{title}</b>
       {text && <p>{text}</p>}
     </div>

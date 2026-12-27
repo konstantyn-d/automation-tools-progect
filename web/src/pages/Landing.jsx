@@ -1,24 +1,24 @@
 import Hero from '../sections/Hero.jsx'
-import Proof from '../sections/Proof.jsx'
-import Capabilities from '../sections/Capabilities.jsx'
+import Stats from '../sections/Stats.jsx'
 import Courses from '../sections/Courses.jsx'
-import LessonBand from '../sections/LessonBand.jsx'
-import WordGrid from '../sections/WordGrid.jsx'
+import HowItWorks from '../sections/HowItWorks.jsx'
+import HeatBand from '../sections/HeatBand.jsx'
 import Pricing from '../sections/Pricing.jsx'
 import Faq from '../sections/Faq.jsx'
 import Closing from '../sections/Closing.jsx'
+import '../styles/landing.css'
+import '../styles/catalog.css'
 
 // The landing page is a list of sections, top to bottom.
 export default function Landing({ onNav }) {
   return (
     <>
       <main>
-        <Hero onNav={onNav} />
-        <Proof />
+        <Hero />
+        <Stats />
         <Courses />
-        <Capabilities />
-        <LessonBand />
-        <WordGrid />
+        <HowItWorks />
+        <HeatBand onNav={onNav} />
         <Pricing />
         <Faq />
       </main>
