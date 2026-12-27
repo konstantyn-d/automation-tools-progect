@@ -1,5 +1,5 @@
 -- Load the cleaned legacy data (data/clean/*.csv, produced by scripts/clean_data.py).
--- Runs inside the db container: CSV files are mounted at /seed/data.
+-- Optional. Run it with psql from the project folder, after the migrations and before the first order.
 -- Safe to run again: it empties the tables first.
 \set ON_ERROR_STOP on
 BEGIN;
@@ -7,14 +7,14 @@ BEGIN;
 TRUNCATE entitlements, accounts, bank_transactions, invoices, invoice_counters, orders, customers,
          videos, courses, products RESTART IDENTITY CASCADE;
 
-\copy products (code, name, price_excl, billing_period, seats) FROM '/seed/data/products.csv' CSV HEADER
-\copy courses (id, slug, title, level, status, published_on, single_price, video_count, duration_min) FROM '/seed/data/courses.csv' CSV HEADER
-\copy videos (vimeo_id, course_id, position, title, duration_s, privacy, embed_domains, has_description, has_chapters, has_captions, uploaded_on) FROM '/seed/data/videos.csv' CSV HEADER
-\copy customers (id, email, name, company, vat_number, country, source) FROM '/seed/data/customers.csv' CSV HEADER
+\copy products (code, name, price_excl, billing_period, seats) FROM 'data/clean/products.csv' CSV HEADER
+\copy courses (id, slug, title, level, status, published_on, single_price, video_count, duration_min) FROM 'data/clean/courses.csv' CSV HEADER
+\copy videos (vimeo_id, course_id, position, title, duration_s, privacy, embed_domains, has_description, has_chapters, has_captions, uploaded_on) FROM 'data/clean/videos.csv' CSV HEADER
+\copy customers (id, email, name, company, vat_number, country, source) FROM 'data/clean/customers.csv' CSV HEADER
 
 CREATE TEMP TABLE stage_orders (id int, customer_id int, ordered_on date, product_code text, course_id int,
   price_excl numeric, legacy_invoice_nr text, account_created boolean, remark text, source text);
-\copy stage_orders FROM '/seed/data/orders.csv' CSV HEADER
+\copy stage_orders FROM 'data/clean/orders.csv' CSV HEADER
 INSERT INTO orders (id, customer_id, ordered_on, product_code, course_id, seats, price_excl, status,
                     legacy_invoice_nr, remark, source)
 SELECT id, customer_id, ordered_on, product_code, course_id, CASE WHEN product_code = 'team' THEN 5 ELSE 1 END,
@@ -24,16 +24,16 @@ FROM stage_orders;
 CREATE TEMP TABLE stage_invoices (id int, number text, series text, kind text, issued_on date, customer_id int,
   order_id int, customer_name text, amount_excl numeric, vat_amount numeric, total numeric, status text,
   remark text, duplicate_number boolean);
-\copy stage_invoices FROM '/seed/data/invoices.csv' CSV HEADER
+\copy stage_invoices FROM 'data/clean/invoices.csv' CSV HEADER
 INSERT INTO invoices (id, number, series, kind, issued_on, due_on, customer_id, order_id, customer_name,
                       amount_excl, vat_amount, total, status, remark, legacy, duplicate_number)
 SELECT id, number, series, kind, issued_on, issued_on + 14, customer_id, order_id, customer_name,
        amount_excl, vat_amount, total, status, remark, true, duplicate_number
 FROM stage_invoices;
 
-\copy bank_transactions (id, booked_on, amount, currency, counterparty_name, counterparty_iban, message, balance, source_file, source_line) FROM '/seed/data/bank_transactions.csv' CSV HEADER
-\copy accounts (id, customer_id, email, legacy_ids, must_set_password) FROM '/seed/data/accounts.csv' CSV HEADER
-\copy entitlements (id, account_id, product_code, course_id, starts_on, ends_on, legacy_active, source) FROM '/seed/data/entitlements.csv' CSV HEADER
+\copy bank_transactions (id, booked_on, amount, currency, counterparty_name, counterparty_iban, message, balance, source_file, source_line) FROM 'data/clean/bank_transactions.csv' CSV HEADER
+\copy accounts (id, customer_id, email, legacy_ids, must_set_password) FROM 'data/clean/accounts.csv' CSV HEADER
+\copy entitlements (id, account_id, product_code, course_id, starts_on, ends_on, legacy_active, source) FROM 'data/clean/entitlements.csv' CSV HEADER
 
 -- Monthly subscribers have no end date in the old table ("active until somebody notices").
 -- New rule: paid through the last paid monthly invoice + 1 month + 7 days grace.
