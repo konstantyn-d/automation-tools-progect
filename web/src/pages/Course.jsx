@@ -5,6 +5,7 @@ import LessonList from '../components/LessonList.jsx'
 import { CheckIcon, PlayIcon } from '../components/icons.jsx'
 import ComingSoon from './ComingSoon.jsx'
 import { COURSES, findCourse, topicLabel } from '../data/courses.js'
+import { coursePrice, price, showPrice } from '../data/site.js'
 import { hasCourse, useSession } from '../lib/session.jsx'
 import '../styles/catalog.css'
 import '../styles/course.css'
@@ -68,7 +69,7 @@ export default function Course() {
                 <PlayIcon size={1.5} /> Watch lesson 1 for free
               </Link>
               <Link to={`/order?product=single&course=${course.slug}`} className="key key--light">
-                Buy this course · €39
+                Buy this course · {showPrice(coursePrice(course))}
               </Link>
             </div>
           )}
@@ -99,10 +100,10 @@ export default function Course() {
             <div className="buybox__option">
               <div>
                 <strong>Subscription</strong>
-                <p>This course and the 59 others, plus two new lessons every week.</p>
+                <p>This course and the {COURSES.length - 1} others, plus two new lessons every week.</p>
               </div>
               <span className="buybox__price">
-                €15<em>per month</em>
+                {price('monthly')}<em>per month</em>
               </span>
             </div>
             <Link to="/order?product=monthly" className="key key--heat">
@@ -114,7 +115,7 @@ export default function Course() {
                 <p>Pay once. It stays in your account for good.</p>
               </div>
               <span className="buybox__price">
-                €39<em>once</em>
+                {showPrice(coursePrice(course))}<em>once</em>
               </span>
             </div>
             <Link to={`/order?product=single&course=${course.slug}`} className="key key--light">

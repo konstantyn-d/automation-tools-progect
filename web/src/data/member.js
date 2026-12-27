@@ -1,7 +1,7 @@
 import { structuredReference } from '../lib/invoice.js'
 
-// The demo member. Until real accounts exist, signing in gives you this history,
-// so the account pages can be designed and shown with believable content.
+// The demo member. Without Supabase connected, signing in gives you this history, so the
+// account pages show believable content. lib/member.js builds the same shape from the database.
 export const DEMO_MEMBER = {
   firstName: 'Hanne',
   lastName: 'Willems',

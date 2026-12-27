@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowIcon, SearchIcon } from './icons.jsx'
 import { COURSES, TOPICS } from '../data/courses.js'
+import { coursePrice, showPrice } from '../data/site.js'
 import { highlight, matchCourse } from '../lib/search.jsx'
 
 const SHORT = { apis: 'APIs', ai: 'AI', data: 'Data', ops: 'Reliability', business: 'Business' }
@@ -72,7 +73,7 @@ export default function CourseFinder() {
                   {hit.lesson ? <>Lesson {hit.lesson.nr}: {highlight(hit.lesson.title, query)}</> : `${course.level} · ${course.videos} lessons · ${course.duration}`}
                 </small>
               </span>
-              <span className="picker__price">€39</span>
+              <span className="picker__price">{showPrice(coursePrice(course))}</span>
             </Link>
           </li>
         ))}

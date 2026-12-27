@@ -4,6 +4,7 @@ import GlyphField from '../components/GlyphField.jsx'
 import CourseTile from '../components/CourseTile.jsx'
 import { SearchIcon } from '../components/icons.jsx'
 import { COURSES, LEVELS, TOPICS } from '../data/courses.js'
+import { price } from '../data/site.js'
 import { matchCourse } from '../lib/search.jsx'
 import { hasCourse, useSession } from '../lib/session.jsx'
 import '../styles/catalog.css'
@@ -16,7 +17,7 @@ const SORTS = [
 ]
 
 // The four most recently added courses get a "New" label.
-const NEWEST = new Set([...COURSES].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 4).map((c) => c.slug))
+const newest = () => new Set([...COURSES].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 4).map((c) => c.slug))
 
 const SUGGESTIONS = ['webhook', 'invoice', 'Docker', 'AI', 'SQL', 'Python']
 
@@ -24,6 +25,7 @@ export default function Catalog() {
   const [params, setParams] = useSearchParams()
   const { member } = useSession()
   const searchRef = useRef(null)
+  const newCourses = useMemo(newest, [])
 
   const query = params.get('q') || ''
   const topic = params.get('topic') || ''
@@ -178,7 +180,7 @@ export default function Catalog() {
                 course={course}
                 query={query}
                 lesson={hit.lesson}
-                isNew={NEWEST.has(course.slug)}
+                isNew={newCourses.has(course.slug)}
                 owned={hasCourse(member, course)}
                 index={i}
               />
@@ -205,7 +207,7 @@ export default function Catalog() {
             <p>A subscription opens every course, and the two new lessons that come out each week.</p>
           </div>
           <Link to="/order?product=monthly" className="key key--heat">
-            From €15 a month <span className="arrow">→</span>
+            From {price('monthly')} a month <span className="arrow">→</span>
           </Link>
         </aside>
       </div>

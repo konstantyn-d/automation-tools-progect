@@ -11,6 +11,7 @@ const countryName = (code) => COUNTRIES.find((c) => c.code === code)?.name || co
 function steps(order, invoice) {
   const paid = invoice?.status === 'paid'
   const s = (label, state, note) => ({ label, state, note })
+  if (order.status === 'legacy') return [s('Taken over from the old system', 'done', shortDate(order.at))]
   if (order.status === 'cancelled') {
     return [s('Order received', 'done', timeAgo(order.at)), s('Cancelled', 'error', 'Stopped by a person')]
   }
@@ -19,19 +20,19 @@ function steps(order, invoice) {
     order.status === 'review'
       ? s('Details checked', 'stop', 'Waiting for a person')
       : s('Details checked', 'done', `${order.vatNote}${order.approvedBy ? ` · checked by ${order.approvedBy}` : ''}`),
-    order.status === 'review'
+    order.status === 'review' && !order.invoice
       ? s('Invoice sent', 'todo')
       : order.status === 'failed'
-        ? s('Invoice sent', 'error', `Invoice ${order.invoice} made, e-mail failed`)
+        ? s('Invoice sent', 'error', order.invoice ? `Invoice ${order.invoice} made, e-mail failed` : 'No invoice yet')
         : s('Invoice sent', 'done', `Invoice ${order.invoice}`),
     paid ? s('Payment matched', 'done', shortDate(invoice.paidAt)) : order.status === 'waiting' ? s('Payment matched', 'now', 'Waiting for the bank transfer') : s('Payment matched', 'todo'),
-    order.status === 'access' ? s('Access given', 'done', 'Login sent') : s('Access given', 'todo'),
+    order.status === 'access' || order.paidBefore ? s('Access given', 'done', 'Login sent') : s('Access given', 'todo'),
   ]
 }
 
 export default function Orders() {
-  const { data, approveOrder, retryOrder, cancelOrder } = useAdmin()
-  const { say } = useOutletContext()
+  const { live, data, approveOrder, retryOrder, cancelOrder, orderChecked } = useAdmin()
+  const { say, act } = useOutletContext()
   const [tab, setTab] = useParam('tab', 'all')
   const [q, setQ] = useParam('q')
   const [openId, setOpen] = useParam('open')
@@ -63,7 +64,20 @@ export default function Orders() {
   const member = c && data.members.find((m) => m.customerId === c.id)
 
   let footer = null
-  if (order?.status === 'review')
+  if (live && order)
+    // The database: n8n already made and sent the invoice. A person only looks at what was unusual.
+    footer = (
+      <>
+        {order.status === 'review' && (
+          <button className="key key--dark" onClick={() => act(() => orderChecked(order), `${order.id} is checked`)}>
+            I checked it, nothing to change
+          </button>
+        )}
+        {invoice && <Link className="key key--light" to={`/admin/invoices?open=${invoice.number}`}>Open invoice {invoice.number}</Link>}
+        {member && <Link className="key key--light" to={`/admin/members?open=${member.id}`}>Open member</Link>}
+      </>
+    )
+  else if (order?.status === 'review')
     footer = (
       <>
         <button className="key key--dark" onClick={() => { approveOrder(order.id); say(`${order.id}: invoice made and sent`) }}>
@@ -143,7 +157,7 @@ export default function Orders() {
           <>
             {order.issue && (
               <div className={`ad-issue ad-issue--${order.status === 'failed' ? 'error' : 'warn'}`}>
-                <b>{order.status === 'failed' ? 'A step failed' : 'Stopped for a person'}</b>
+                <b>{order.status === 'failed' ? 'A step failed' : live ? 'Please look at this one' : 'Stopped for a person'}</b>
                 <p>{order.issue}</p>
               </div>
             )}
@@ -161,7 +175,7 @@ export default function Orders() {
               rows={[
                 ['Product', productLabel(order)],
                 ['Price excl. VAT', euro(order.excl)],
-                ['VAT', `${euro(order.vat)} · ${order.vatNote}`],
+                ['VAT', order.vat === null ? order.vatNote : `${euro(order.vat)} · ${order.vatNote}`],
                 ['Total', <b key="t">{euro(order.total)}</b>],
               ]}
             />

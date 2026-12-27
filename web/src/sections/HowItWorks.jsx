@@ -2,17 +2,19 @@ import { useEffect, useState } from 'react'
 import Chapter from '../components/Chapter.jsx'
 import Reveal from '../components/Reveal.jsx'
 import { ChatIcon, CheckIcon, PlayIcon, SearchIcon } from '../components/icons.jsx'
-import { findCourse } from '../data/courses.js'
+import { COURSES, findCourse } from '../data/courses.js'
 import { useInView } from '../lib/useInView.js'
 
 // Four small, believable pieces of the site, one per benefit.
+const example = (slug) => findCourse(slug) || COURSES[0]
 
 function LessonMini() {
+  const course = example('webhooks-from-zero')
   return (
     <div className="mini">
-      <div className="mini__bar"><b>Webhooks from zero</b><span>9 lessons</span></div>
+      <div className="mini__bar"><b>{course.title}</b><span>{course.videos} lessons</span></div>
       <ul className="mini__rows">
-        {findCourse('webhooks-from-zero').lessons.slice(0, 5).map((l) => (
+        {course.lessons.slice(0, 5).map((l) => (
           <li key={l.nr} className={l.nr === 2 ? 'is-on' : ''}>
             <span className="mono">{String(l.nr).padStart(2, '0')}</span>
             <span>{l.title}</span>
@@ -32,7 +34,7 @@ function LessonMini() {
 const PROGRESS = [100, 100, 60, 0, 0]
 
 function ProgressMini() {
-  const course = findCourse('n8n-error-handling')
+  const course = example('n8n-error-handling')
   return (
     <div className="mini">
       <div className="mini__bar"><b>{course.title}</b><span>2 of {course.videos} watched</span></div>

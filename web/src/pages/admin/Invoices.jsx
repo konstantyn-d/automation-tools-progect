@@ -4,13 +4,14 @@ import { Wordmark } from '../../components/Nav.jsx'
 import { CheckIcon } from '../../components/icons.jsx'
 import { Drawer, Empty, PageHead, SearchField, Status, Tabs, euro, longDate, shortDate, useParam } from '../../components/admin/ui.jsx'
 import { useAdmin } from '../../lib/adminStore.jsx'
-import { daysBetween, invoiceState } from '../../data/admin.js'
+import { daysBetween, invoiceState, productLabel } from '../../data/admin.js'
 import { isValidReference } from '../../lib/invoice.js'
 
 // Numbers must run without gaps and without doubles (Belgian rule for invoices).
 function numberingCheck(invoices) {
   const byYear = {}
-  for (const i of invoices) (byYear[i.year] ||= []).push(i.seq)
+  // Invoices from the old Excel files keep their old numbers, mistakes included.
+  for (const i of invoices) if (i.seq && !i.legacy) (byYear[i.year] ||= []).push(i.seq)
   const problems = []
   let first = null
   let last = null
@@ -23,8 +24,10 @@ function numberingCheck(invoices) {
       else if (sorted[k] !== sorted[k - 1] + 1) problems.push(`gap after ${year}-${String(sorted[k - 1]).padStart(4, '0')}`)
     }
   }
-  return { first, last, problems, bad: invoices.filter((i) => !isValidReference(i.reference)).length }
+  return { first, last, problems, bad: invoices.filter((i) => !i.legacy && !isValidReference(i.reference)).length }
 }
+
+const product = (invoice) => invoice.product || (invoice.order ? productLabel(invoice.order) : 'LoopCasts')
 
 function Paper({ invoice, customer }) {
   return (
@@ -58,7 +61,7 @@ function Paper({ invoice, customer }) {
       </div>
       <table className="paper__lines">
         <tbody>
-          <tr><td>{invoice.product}</td><td className="num">{euro(invoice.excl)}</td></tr>
+          <tr><td>{product(invoice)}</td><td className="num">{euro(invoice.excl)}</td></tr>
           <tr className="paper__sub"><td>{invoice.vatNote}</td><td className="num">{euro(invoice.vat)}</td></tr>
           <tr className="paper__total"><td>Total</td><td className="num">{euro(invoice.total)}</td></tr>
         </tbody>
@@ -73,14 +76,15 @@ function Paper({ invoice, customer }) {
 }
 
 export default function Invoices() {
-  const { data, remind, resendInvoice } = useAdmin()
+  const { live, data, remind, resendInvoice } = useAdmin()
   const { say } = useOutletContext()
   const [tab, setTab] = useParam('tab', 'all')
   const [q, setQ] = useParam('q')
   const [openId, setOpen] = useParam('open')
   const now = new Date()
 
-  const customer = (id) => data.customers.find((c) => c.id === id)
+  // An old invoice can miss its customer; the name on the invoice is always there.
+  const customer = (i) => data.customers.find((c) => c.id === i.customerId) || { name: i.customerName || 'Unknown' }
   const rows = useMemo(() => [...data.invoices].sort((a, b) => b.seq - a.seq), [data.invoices])
   const check = useMemo(() => numberingCheck(data.invoices), [data.invoices])
   const state = (i) => invoiceState(i, now)
@@ -90,8 +94,8 @@ export default function Invoices() {
   const shown = rows.filter((i) => {
     if (!inTab(i, tab)) return false
     if (!query) return true
-    const c = customer(i.customerId)
-    return [i.number, i.reference, c?.name, c?.company, i.product].some((v) => v?.toLowerCase().includes(query))
+    const c = customer(i)
+    return [i.number, i.reference, c?.name, c?.company, product(i)].some((v) => v?.toLowerCase().includes(query))
   })
   const tabs = [
     { id: 'all', label: 'All' },
@@ -102,18 +106,18 @@ export default function Invoices() {
   ].map((t) => ({ ...t, count: rows.filter((i) => inTab(i, t.id)).length }))
 
   const invoice = data.invoices.find((i) => i.number === openId)
-  const c = invoice && customer(invoice.customerId)
+  const c = invoice && customer(invoice)
   const unpaid = invoice && ['open', 'overdue'].includes(state(invoice))
 
   return (
     <div className="ad-page">
-      <PageHead eyebrow="Invoices" title="Numbered, sent and followed up." soft="Reminders go out by themselves after 14 days." />
+      <PageHead eyebrow="Invoices" title="Numbered, sent and followed up." soft={live ? 'Every number once, no gaps.' : 'Reminders go out by themselves after 14 days.'} />
 
       <div className={`ad-check ${check.problems.length || check.bad ? 'ad-check--bad' : ''}`}>
         <span className="ad-check__mark"><CheckIcon size={2} /></span>
         <div>
-          <b>{check.problems.length ? `Numbering problem: ${check.problems.join(', ')}` : `Numbering ${check.first} to ${check.last}: no gaps, no doubles`}</b>
-          <small>{check.bad ? `${check.bad} references fail the check digit` : `All ${data.invoices.length} payment references pass the mod-97 check`}</small>
+          <b>{check.problems.length ? `Numbering problem: ${check.problems.join(', ')}` : check.first ? `Numbering ${check.first} to ${check.last}: no gaps, no doubles` : 'No invoices yet'}</b>
+          <small>{check.bad ? `${check.bad} references fail the check digit` : `All ${data.invoices.filter((i) => !i.legacy).length} payment references pass the mod-97 check`}</small>
         </div>
       </div>
 
@@ -132,12 +136,12 @@ export default function Invoices() {
             </thead>
             <tbody>
               {shown.map((i, n) => {
-                const ic = customer(i.customerId)
+                const ic = customer(i)
                 const s = state(i)
                 return (
-                  <tr key={i.number} onClick={() => setOpen(i.number)} className={openId === i.number ? 'is-open' : ''} style={{ '--i': Math.min(n, 12) }}>
+                  <tr key={i.dbId || i.number} onClick={() => setOpen(i.number)} className={openId === i.number ? 'is-open' : ''} style={{ '--i': Math.min(n, 12) }}>
                     <td className="mono c-id"><button className="ad-rowlink" onClick={() => setOpen(i.number)}>{i.number}</button></td>
-                    <td className="c-main"><b>{ic.company || ic.name}</b><small>{i.product}</small></td>
+                    <td className="c-main"><b>{ic.company || ic.name}</b><small>{product(i)}</small></td>
                     <td className="mono c-hide">{i.reference}</td>
                     <td className="num c-amount">{euro(i.total)}</td>
                     <td className="ad-muted c-meta">
@@ -155,20 +159,22 @@ export default function Invoices() {
       <Drawer
         open={!!invoice}
         onClose={() => setOpen('')}
-        eyebrow={invoice && `Invoice · ${invoice.reminders ? `${invoice.reminders} reminder${invoice.reminders > 1 ? 's' : ''} sent` : 'no reminders'}`}
+        eyebrow={invoice && (live ? 'Invoice' : `Invoice · ${invoice.reminders ? `${invoice.reminders} reminder${invoice.reminders > 1 ? 's' : ''} sent` : 'no reminders'}`)}
         title={invoice ? `${invoice.number} · ${euro(invoice.total)}` : ''}
         footer={
           invoice && (
             <>
-              {unpaid && (
+              {!live && unpaid && (
                 <button className="key key--dark" onClick={() => { remind(invoice.number); say(`Reminder sent to ${c.email}`) }}>
                   Send a reminder
                 </button>
               )}
-              <button className="key key--light" onClick={() => { resendInvoice(invoice.number); say(`Invoice ${invoice.number} sent again`) }}>
-                Send PDF again
-              </button>
-              <Link className="key key--light" to={`/admin/orders?open=${invoice.orderId}`}>Open order</Link>
+              {!live && (
+                <button className="key key--light" onClick={() => { resendInvoice(invoice.number); say(`Invoice ${invoice.number} sent again`) }}>
+                  Send PDF again
+                </button>
+              )}
+              {invoice.orderId && <Link className="key key--light" to={`/admin/orders?open=${invoice.orderId}`}>Open order</Link>}
             </>
           )
         }
@@ -178,7 +184,13 @@ export default function Invoices() {
             {state(invoice) === 'overdue' && (
               <div className="ad-issue ad-issue--error">
                 <b>{daysBetween(invoice.due, now)} days past the due date</b>
-                <p>The first reminder went out automatically. A second one, or a call, is up to you.</p>
+                <p>{live ? 'Time to remind the customer.' : 'The first reminder went out automatically. A second one, or a call, is up to you.'}</p>
+              </div>
+            )}
+            {invoice.remark && (
+              <div className="ad-issue ad-issue--warn">
+                <b>Note</b>
+                <p>{invoice.remark}</p>
               </div>
             )}
             <Paper invoice={invoice} customer={c} />

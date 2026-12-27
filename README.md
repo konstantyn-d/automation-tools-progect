@@ -31,7 +31,7 @@ the workflows: the credentials are created from `.env` on the first start.
 Needs Docker Desktop, Node.js 20 or newer and a free [Supabase](https://supabase.com) project.
 
 **1. The database (once).** In the Supabase dashboard open the SQL editor and run these files in
-this order: `db/migrations/001` to `004`, then `db/seed/minimal.sql` and `db/seed/site-courses.sql`.
+this order: `db/migrations/001` to `005`, then `db/seed/minimal.sql` and `db/seed/site-courses.sql`.
 
 **2. n8n.**
 
@@ -49,20 +49,32 @@ A free Supabase project falls asleep after a week without use. Open it in the da
 | http://localhost:5678/form/bank-statement | Upload a bank statement (workflow 2) |
 | http://localhost:5678/webhook/demo-bank-export | Download a demo bank statement for the open invoices |
 
-The website sends orders to n8n when `web/.env.local` contains the webhook address:
+**3. The website.**
 
 ```bash
 cd web
-echo VITE_ORDER_WEBHOOK_URL=http://localhost:5678/webhook/order > .env.local
+cp .env.example .env.local        # the addresses of Supabase and n8n; nothing secret in here
 npm install
 npm run dev                       # http://localhost:5173
 ```
 
-Without `.env.local` the site runs in demo mode and keeps everything in the browser.
+Without `.env.local` the site runs in demo mode: sample data that stays in the browser.
+
+**4. Logins (once).** In the Supabase dashboard, Authentication > URL configuration: set the site URL to
+`http://localhost:5173` and add `http://localhost:5173/**` to the redirect URLs, or the links in the
+e-mails lead nowhere. Then make yourself staff: open http://localhost:5173/login?new=1, set a password,
+click the link in the e-mail and run this in the SQL editor:
+
+```sql
+INSERT INTO staff (user_id, name) SELECT id, 'Your name' FROM auth.users WHERE email = 'you@example.com';
+```
+
+Supabase sends the confirmation and reset e-mails itself. Without your own SMTP server it only sends
+them to the members of your Supabase organisation, and only a few per hour. Enough to test with your own address.
 
 ## Who may see what
 
-The site can read the database directly, so the rules are in the database (`004_supabase_access.sql`):
+The site can read the database directly, so the rules are in the database (`004_supabase_access.sql` and `005_site_and_admin.sql`):
 
 | Who | Sees |
 | --- | --- |
@@ -70,7 +82,9 @@ The site can read the database directly, so the rules are in the database (`004_
 | Member, signed in with a confirmed e-mail address | The same, plus their own record, access and invoices |
 | Staff, a row in the table `staff` | Everything the admin panel shows |
 
-Nobody can write through the API. Orders go through the n8n webhook, which checks them first.
+Nobody writes to the tables directly. Orders go through the n8n webhook, which checks them first.
+A member can only save which lessons they watched. Each button in the admin panel is one database
+function (`staff_match_payment()` and so on) that checks who is asking and writes down their name.
 To test the rules, run `fake-supabase.sql` (only on a plain, empty Postgres), the migrations, both
 seed files and then `db/tests/access.sql`. It leaves nothing behind.
 

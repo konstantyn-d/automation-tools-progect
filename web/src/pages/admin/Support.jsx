@@ -8,7 +8,7 @@ const LANG = { en: 'English', nl: 'Dutch', fr: 'French' }
 const PEOPLE = ['Office (An)', 'Finance (Koen)', 'Teacher']
 
 export default function Support() {
-  const { data, editDraft, sendReply, assignTicket, flagTicket } = useAdmin()
+  const { live, data, editDraft, sendReply, assignTicket, flagTicket } = useAdmin()
   const { say } = useOutletContext()
   const [tab, setTab] = useParam('tab', 'waiting')
   const [openId, setOpen] = useParam('open')
@@ -37,6 +37,14 @@ export default function Support() {
   const nextAfter = (id) => {
     const rest = shown.filter((t) => t.id !== id)
     return rest[0]?.id || ''
+  }
+
+  if (live) {
+    return (
+      <div className="ad-page">
+        <PageHead eyebrow="Support" title="The inbox is not connected yet." soft="Mails, categories and draft answers appear here once the support assistant runs." />
+      </div>
+    )
   }
 
   return (

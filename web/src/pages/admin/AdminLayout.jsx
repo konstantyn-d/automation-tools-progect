@@ -11,8 +11,9 @@ import '../../styles/admin.css'
 
 // Frame of the admin panel: sidebar with the six screens and what waits in each.
 export default function AdminLayout() {
-  const { member, signIn, signOut } = useSession()
-  const { data, reset } = useAdmin()
+  const { member, loading, error: sessionError, refresh: refreshSession, signIn, signOut } = useSession()
+  const { live, data, error: dataError, reset, refresh } = useAdmin()
+  const error = sessionError || dataError
   const { pathname } = useLocation()
   const [toast, setToast] = useState('')
   const timer = useRef(null)
@@ -23,12 +24,29 @@ export default function AdminLayout() {
     timer.current = setTimeout(() => setToast(''), 2600)
   }, [])
 
+  // Presses a button that changes the database: says what happened, or what went wrong.
+  const act = useCallback(
+    async (work, done) => {
+      try {
+        const answer = await work()
+        say(typeof done === 'function' ? done(answer) : done)
+        return true
+      } catch (e) {
+        say(`That did not work: ${e.message}`)
+        return false
+      }
+    },
+    [say],
+  )
+
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
 
-  if (member?.role !== 'staff') {
+  if (loading) return <main className="ad-gate"><p className="ad-gate__fine">One moment…</p></main>
+
+  if (member?.role !== 'staff' && !sessionError) {
     return (
       <main className="ad-gate">
         <div className="ad-gate__card">
@@ -41,14 +59,40 @@ export default function AdminLayout() {
               : 'Sign in with a staff account to see orders, invoices, payments and support.'}
           </p>
           <div className="ad-gate__actions">
-            <button className="key key--dark" onClick={() => signIn(DEMO_STAFF)}>
-              Sign in as staff (demo)
-            </button>
+            {!live && (
+              <button className="key key--dark" onClick={() => signIn(DEMO_STAFF)}>
+                Sign in as staff (demo)
+              </button>
+            )}
+            {live && !member && (
+              <Link className="key key--dark" to="/login" state={{ next: pathname }}>
+                Sign in
+              </Link>
+            )}
             <Link className="key key--light" to="/">
               Back to the site
             </Link>
           </div>
-          <p className="ad-gate__fine">Demo: there are no real accounts yet, so this button signs you in as An Vermeulen from the office.</p>
+          {!live && <p className="ad-gate__fine">Demo: there are no real accounts yet, so this button signs you in as An Vermeulen from the office.</p>}
+        </div>
+      </main>
+    )
+  }
+
+  if (!data || !member) {
+    return (
+      <main className="ad-gate">
+        <div className="ad-gate__card">
+          <Wordmark />
+          <h1>{error ? 'The database does not answer.' : 'Loading the panel…'}</h1>
+          {error && (
+            <>
+              <p>{error}. A free Supabase project falls asleep after a week without use: open it in the dashboard to wake it up.</p>
+              <div className="ad-gate__actions">
+                <button className="key key--dark" onClick={sessionError ? refreshSession : refresh}>Try again</button>
+              </div>
+            </>
+          )}
         </div>
       </main>
     )
@@ -90,29 +134,34 @@ export default function AdminLayout() {
         </nav>
         <div className="ad-side__foot">
           <div className="ad-side__me">
-            <span className="ad-side__avatar">{member.firstName[0]}{member.lastName[0]}</span>
+            <span className="ad-side__avatar">{member.firstName[0]}{member.lastName?.[0]}</span>
             <span>
               <b>{member.firstName} {member.lastName}</b>
               <small>Office · staff</small>
             </span>
           </div>
           <Link to="/" className="ad-side__small">View the site ↗</Link>
-          <button
-            className="ad-side__small"
-            onClick={() => {
-              reset()
-              say('Sample data is back to the start')
-            }}
-          >
-            Reset sample data
-          </button>
+          {live ? (
+            <Link to="/new-password" className="ad-side__small">Change my password</Link>
+          ) : (
+            <button
+              className="ad-side__small"
+              onClick={() => {
+                reset()
+                say('Sample data is back to the start')
+              }}
+            >
+              Reset sample data
+            </button>
+          )}
           <button className="ad-side__small" onClick={signOut}>Sign out</button>
         </div>
       </aside>
 
       <main className="ad-main">
-        <div className="ad-sample">Sample data · no database yet · changes stay in this browser</div>
-        <Outlet context={{ say }} />
+        {!live && <div className="ad-sample">Sample data · no database connected · changes stay in this browser</div>}
+        {live && error && <div className="ad-sample" role="alert">The last refresh failed ({error}). You are looking at older data.</div>}
+        <Outlet context={{ say, act }} />
       </main>
       <Toast message={toast} />
     </div>

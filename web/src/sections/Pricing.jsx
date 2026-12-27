@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import Chapter from '../components/Chapter.jsx'
 import { CheckIcon } from '../components/icons.jsx'
-import { PLANS } from '../data/site.js'
+import { PLANS, showPrice } from '../data/site.js'
 
 const ORDER = ['single', 'monthly', 'yearly', 'team']
 
@@ -20,7 +20,7 @@ export default function Pricing() {
           <li key={p.id} className={`plan ${p.featured ? 'plan--on' : ''}`}>
             <h3>{p.name} {p.featured && <i className="chip chip--heat">Most chosen</i>}</h3>
             <p className="plan__blurb">{p.blurb}</p>
-            <p className="plan__price"><b>€{p.price}</b> {p.unit}</p>
+            <p className="plan__price"><b>{showPrice(p.price)}</b> {p.unit}</p>
             <Link to={`/order?product=${p.id}`} className={`key ${p.featured ? 'key--heat' : 'key--soft'}`}>
               {p.cta}
             </Link>

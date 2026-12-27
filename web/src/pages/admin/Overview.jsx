@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import Pipeline from '../../components/Pipeline.jsx'
 import { WarnIcon } from '../../components/icons.jsx'
 import { PageHead, euro, timeAgo } from '../../components/admin/ui.jsx'
@@ -70,8 +70,26 @@ function RevenueChart({ invoices }) {
   )
 }
 
+// One thing to do. Most open the right screen; a failed n8n run is ticked off right here.
+function TodoRow({ item, onDone }) {
+  const body = (
+    <>
+      <span className={`ad-todo__mark ad-todo__mark--${item.tone}`}>
+        <WarnIcon size={2} />
+      </span>
+      <span>
+        <b>{item.title}</b>
+        <small>{item.text}</small>
+      </span>
+      <span className="ad-todo__go">{item.failure ? 'Solved ✓' : 'Open →'}</span>
+    </>
+  )
+  return item.failure ? <button onClick={onDone}>{body}</button> : <Link to={item.to}>{body}</Link>
+}
+
 export default function Overview() {
-  const { data } = useAdmin()
+  const { live, data, resolveError } = useAdmin()
+  const { act } = useOutletContext()
   const { member } = useSession()
   const now = new Date()
 
@@ -96,12 +114,12 @@ export default function Overview() {
   const attention = useMemo(() => {
     const items = []
     for (const o of data.orders) {
-      if (o.status === 'review') items.push({ tone: 'warn', to: `/admin/orders?open=${o.id}`, title: `${o.id} needs a check`, text: 'VAT number not found in VIES' })
-      if (o.status === 'failed') items.push({ tone: 'error', to: `/admin/orders?open=${o.id}`, title: `${o.id}: a step failed`, text: 'Invoice e-mail did not go out' })
+      if (o.status === 'review') items.push({ tone: 'warn', to: `/admin/orders?open=${o.id}`, title: `${o.id} needs a check`, text: live ? o.issue : 'VAT number not found in VIES' })
+      if (o.status === 'failed') items.push({ tone: 'error', to: `/admin/orders?open=${o.id}`, title: `${o.id}: a step failed`, text: live ? 'No invoice was made' : 'Invoice e-mail did not go out' })
     }
     for (const i of data.invoices) {
       if (invoiceState(i, now) === 'overdue')
-        items.push({ tone: 'error', to: `/admin/invoices?open=${i.number}`, title: `Invoice ${i.number} is overdue`, text: `${euro(i.total)} · ${i.reminders} reminder${i.reminders === 1 ? '' : 's'} sent` })
+        items.push({ tone: 'error', to: `/admin/invoices?open=${i.number}`, title: `Invoice ${i.number} is overdue`, text: live ? euro(i.total) : `${euro(i.total)} · ${i.reminders} reminder${i.reminders === 1 ? '' : 's'} sent` })
     }
     const bank = data.bank.filter((l) => ['check', 'unmatched'].includes(l.status))
     if (bank.length) items.push({ tone: 'warn', to: '/admin/payments?tab=todo', title: `${bank.length} bank line${bank.length === 1 ? '' : 's'} to check`, text: 'Matching could not decide by itself' })
@@ -114,6 +132,9 @@ export default function Overview() {
     for (const m of data.members) {
       if (memberState(m, now) === 'expired-open') items.push({ tone: 'error', to: `/admin/members?open=${m.id}`, title: `${m.name}: expired, still open`, text: 'Close access or renew' })
     }
+    for (const f of data.failures || []) {
+      if (!f.resolved) items.push({ tone: 'error', failure: f, title: `${f.workflow} failed`, text: `${f.message} · ${timeAgo(f.at)}` })
+    }
     return items
   }, [data])
 
@@ -122,8 +143,8 @@ export default function Overview() {
     { label: 'Orders, 30 days', value: k.orders, note: `${k.members} members with access`, to: '/admin/orders' },
     { label: 'Open invoices', value: k.open, note: `${euro(k.openAmount)} · ${k.overdue} overdue`, to: '/admin/invoices?tab=open', tone: k.overdue ? 'error' : '' },
     { label: 'Bank lines to do', value: k.bank, note: k.bank ? 'waiting for matching or a person' : 'all matched', to: '/admin/payments', tone: k.bank ? 'warn' : '' },
-    { label: 'Support waiting', value: k.support, note: 'drafts ready to approve', to: '/admin/support', tone: k.support ? 'info' : '' },
-    { label: 'Ending in 30 days', value: k.ending, note: 'renewal mail goes out by itself', to: '/admin/members?tab=ending' },
+    { label: 'Support waiting', value: live ? '–' : k.support, note: live ? 'inbox not connected yet' : 'drafts ready to approve', to: '/admin/support', tone: k.support ? 'info' : '' },
+    { label: 'Ending in 30 days', value: k.ending, note: live ? 'members whose access stops' : 'renewal mail goes out by itself', to: '/admin/members?tab=ending' },
   ]
 
   return (
@@ -154,16 +175,7 @@ export default function Overview() {
             <ul className="ad-todo">
               {attention.map((a, i) => (
                 <li key={i} style={{ '--i': i }}>
-                  <Link to={a.to}>
-                    <span className={`ad-todo__mark ad-todo__mark--${a.tone}`}>
-                      <WarnIcon size={2} />
-                    </span>
-                    <span>
-                      <b>{a.title}</b>
-                      <small>{a.text}</small>
-                    </span>
-                    <span className="ad-todo__go">Open →</span>
-                  </Link>
+                  <TodoRow item={a} onDone={() => act(() => resolveError(a.failure), 'Marked as solved')} />
                 </li>
               ))}
             </ul>
@@ -173,13 +185,16 @@ export default function Overview() {
         <RevenueChart invoices={data.invoices} />
       </div>
 
-      <section className="ad-block">
-        <header className="ad-block__head">
-          <h2>Test the order chain</h2>
-          <p>Sends a test order through every step, like a real customer would. Switch on the failing mail server to see how an error is caught.</p>
-        </header>
-        <Pipeline />
-      </section>
+      {/* A simulation, so it has no place next to real orders. */}
+      {!live && (
+        <section className="ad-block">
+          <header className="ad-block__head">
+            <h2>Test the order chain</h2>
+            <p>Sends a test order through every step, like a real customer would. Switch on the failing mail server to see how an error is caught.</p>
+          </header>
+          <Pipeline />
+        </section>
+      )}
 
       <section className="ad-card">
         <header className="ad-card__head">
@@ -189,6 +204,7 @@ export default function Overview() {
           </div>
         </header>
         <ol className="ad-feed">
+          {data.activity.length === 0 && <li className="ad-feed__item"><span className="ad-feed__dot" /><span>Nothing yet. The first order shows up here by itself.</span></li>}
           {data.activity.slice(0, 12).map((e, i) => (
             <li key={`${e.at}-${i}`} className={`ad-feed__item ad-feed__item--${e.kind}`}>
               <span className="ad-feed__dot" />

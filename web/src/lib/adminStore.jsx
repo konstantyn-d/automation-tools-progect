@@ -1,13 +1,15 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { buildSampleData, makeInvoice, priceFor, productLabel, sampleBankFile, PAYMENT_DAYS } from '../data/admin.js'
 import { matchPayment } from './matching.js'
+import { AdminContext, useAdmin } from './adminContext.js'
+import { LiveAdminProvider } from './adminLive.jsx'
+import { LIVE } from './supabase.js'
 
-// The admin panel's data. There is no database yet: the sample data lives in the browser
-// (localStorage) and every button changes it here. Each action below is one thing
-// n8n or the back end will do later, so the screens will not have to change.
+// The admin panel's data. With Supabase connected the panel shows the real database (adminLive.jsx).
+// This file is the demo mode: sample data that lives in the browser (localStorage), where every
+// button plays the part of n8n or the database.
 
 const KEY = 'loopcasts.admin.v1'
-const AdminContext = createContext(null)
 const now = () => new Date().toISOString()
 
 function load() {
@@ -76,7 +78,7 @@ function payInvoice(data, number, bankLineId) {
   return log(next, 'ok', `Payment matched to ${number}, access given`)
 }
 
-export function AdminStoreProvider({ children }) {
+function SampleAdminProvider({ children }) {
   const [data, setData] = useState(load)
 
   const update = useCallback((fn) => {
@@ -293,10 +295,9 @@ export function AdminStoreProvider({ children }) {
     [update, data],
   )
 
-  const value = useMemo(() => ({ data, ...actions, paymentDays: PAYMENT_DAYS, productLabel }), [data, actions])
+  const value = useMemo(() => ({ live: false, data, error: '', ...actions, paymentDays: PAYMENT_DAYS, productLabel }), [data, actions])
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>
 }
 
-export function useAdmin() {
-  return useContext(AdminContext)
-}
+export const AdminStoreProvider = LIVE ? LiveAdminProvider : SampleAdminProvider
+export { useAdmin }

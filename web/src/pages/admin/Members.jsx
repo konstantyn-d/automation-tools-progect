@@ -7,7 +7,7 @@ import { PRODUCT_NAME, daysBetween, memberState } from '../../data/admin.js'
 import { findCourse } from '../../data/courses.js'
 
 export default function Members() {
-  const { data, renewMember, setAccess, sendPasswordLink } = useAdmin()
+  const { live, data, renewMember, setAccess, sendPasswordLink } = useAdmin()
   const { say } = useOutletContext()
   const [tab, setTab] = useParam('tab', 'all')
   const [q, setQ] = useParam('q')
@@ -30,6 +30,11 @@ export default function Members() {
   const member = data.members.find((m) => m.id === openId)
   const plan = (m) => (m.plan ? PRODUCT_NAME[m.plan] : `${m.courses.length} single course${m.courses.length === 1 ? '' : 's'}`)
 
+  const seen = (m) => {
+    if (live) return m.hasLogin ? 'has a password' : 'no password yet'
+    return m.lastSeen ? timeAgo(m.lastSeen) : 'not yet'
+  }
+
   return (
     <div className="ad-page">
       <PageHead eyebrow="Members" title="Who has access, and until when." soft="Access opens after payment and closes after the end date." />
@@ -38,7 +43,7 @@ export default function Members() {
         <span className="ad-check__mark"><CheckIcon size={2} /></span>
         <div>
           <b>Ended but still open: {expiredOpen}</b>
-          <small>The nightly check closes access the day after the end date. The last check by hand found 123 of these.</small>
+          <small>{live ? 'Access follows from the end date, so nobody has to switch it off.' : 'The nightly check closes access the day after the end date.'} The last check by hand found 123 of these.</small>
         </div>
       </div>
 
@@ -53,7 +58,7 @@ export default function Members() {
         <div className="ad-table-wrap">
           <table className="ad-table">
             <thead>
-              <tr><th>Member</th><th>Access to</th><th>Since</th><th>Ends</th><th>Last seen</th><th>Status</th></tr>
+              <tr><th>Member</th><th>Access to</th><th>Since</th><th>Ends</th><th>{live ? 'Login' : 'Last seen'}</th><th>Status</th></tr>
             </thead>
             <tbody>
               {shown.map((m, i) => (
@@ -62,7 +67,7 @@ export default function Members() {
                   <td className="c-id">{plan(m)}{m.seats > 1 && <small>{m.seats} seats</small>}</td>
                   <td className="ad-muted c-hide">{shortDate(m.start)}</td>
                   <td className="ad-muted c-meta">{m.end ? `ends ${shortDate(m.end)}` : 'never ends'}</td>
-                  <td className="ad-muted c-hide">{m.lastSeen ? timeAgo(m.lastSeen) : 'not yet'}</td>
+                  <td className="ad-muted c-hide">{seen(m)}</td>
                   <td className="c-status"><Status value={state(m)} /></td>
                 </tr>
               ))}
@@ -77,7 +82,7 @@ export default function Members() {
         eyebrow={member && `Member · ${member.id}`}
         title={member?.name || ''}
         footer={
-          member && (
+          !live && member && (
             <>
               {member.plan && (
                 <button className="key key--dark" onClick={() => { renewMember(member.id); say(`${member.name} renewed`) }}>
@@ -99,7 +104,7 @@ export default function Members() {
             {state(member) === 'ending' && (
               <div className="ad-issue ad-issue--warn">
                 <b>Ends in {daysBetween(now, member.end)} days</b>
-                <p>The renewal invoice goes out by itself 14 days before the end date.</p>
+                <p>{live ? 'Access closes the day after, unless a new order is paid before that.' : 'The renewal invoice goes out by itself 14 days before the end date.'}</p>
               </div>
             )}
             <Fields
@@ -108,9 +113,9 @@ export default function Members() {
                 ['Access to', plan(member)],
                 member.seats > 1 && ['Seats', member.seats],
                 ['Member since', longDate(member.start)],
-                ['Ends', member.end ? longDate(member.end) : 'Never: single courses stay open'],
+                ['Ends', member.end ? longDate(member.end) : member.plan ? 'No end date' : 'Never: single courses stay open'],
                 ['Access', member.access === 'open' ? 'Open' : 'Closed'],
-                ['Last seen', member.lastSeen ? timeAgo(member.lastSeen) : 'Not signed in yet'],
+                [live ? 'Login' : 'Last seen', seen(member)],
               ]}
             />
             {member.courses.length > 0 && (

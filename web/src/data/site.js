@@ -1,4 +1,5 @@
 // All editable content of the landing page lives in src/data, not inside the components.
+// The prices here are the built-in copy: with Supabase connected, lib/catalogue.js replaces them.
 
 // Every course: what it is, what you can do afterwards, and its lessons.
 // The first lesson of every course is free to watch.
@@ -14,7 +15,7 @@ export const PLANS = [
     cta: 'Get the full year',
     blurb: 'Everything we make, for a full year. The one most people pick.',
     includes: [
-      'All 60 courses and every new lesson',
+      'Every course and every new lesson',
       'Two new videos every week',
       'Chapters, transcripts and search',
       'Invoice with your VAT and PO number',
@@ -27,7 +28,7 @@ export const PLANS = [
     unit: 'per month',
     cta: 'Start this month',
     blurb: 'Access to everything. Stop whenever you like.',
-    includes: ['All 60 courses and every new lesson', 'Two new videos every week', 'Chapters, transcripts and search', 'Stops by itself, nothing to cancel'],
+    includes: ['Every course and every new lesson', 'Two new videos every week', 'Chapters, transcripts and search', 'Stops by itself, nothing to cancel'],
   },
   {
     id: 'team',
@@ -48,6 +49,12 @@ export const PLANS = [
     includes: ['Every lesson of that course', 'The files from the videos', 'Chapters, transcripts and search', 'Stays in your account for good'],
   },
 ]
+
+// What things cost right now, for the buttons and tiles: price('monthly') -> "€15".
+export const price = (planId) => showPrice(PLANS.find((p) => p.id === planId).price)
+// One course can have its own price in the database; most cost the same.
+export const coursePrice = (course) => course.price ?? PLANS.find((p) => p.id === 'single').price
+export const showPrice = (amount) => `€${Number.isInteger(amount) ? amount : amount.toFixed(2)}`
 
 export const FAQ_GROUPS = [
   { id: 'start', label: 'Choosing' },
