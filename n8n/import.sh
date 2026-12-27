@@ -12,11 +12,19 @@ if [ -f "$MARKER" ] && [ "$1" != "--force" ]; then
   exit 0
 fi
 
-sed -e "s|__DB_HOST__|${LC_DB_HOST:-db}|" \
-    -e "s|__SMTP_HOST__|${LC_SMTP_HOST:-mailpit}|" \
-    -e "s|__POSTGRES_USER__|${POSTGRES_USER:-loopcasts}|" \
-    -e "s|__POSTGRES_PASSWORD__|${POSTGRES_PASSWORD}|" \
-    /workflows/credentials.template.json > /tmp/credentials.json
+# node fills in the template, so a password may contain any character.
+node -e '
+  const fs = require("fs")
+  const values = {
+    __DB_HOST__: process.env.SUPABASE_DB_HOST,
+    __DB_USER__: process.env.SUPABASE_DB_USER,
+    __DB_PASSWORD__: process.env.SUPABASE_DB_PASSWORD,
+    __SMTP_HOST__: "mailpit",
+  }
+  const template = JSON.parse(fs.readFileSync("/workflows/credentials.template.json", "utf8"),
+    (key, value) => values[value] ?? value)
+  fs.writeFileSync("/tmp/credentials.json", JSON.stringify(template), { mode: 0o600 })
+'
 n8n import:credentials --input=/tmp/credentials.json
 rm /tmp/credentials.json
 

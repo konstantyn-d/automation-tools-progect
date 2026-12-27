@@ -2,7 +2,8 @@
 -- One database replaces: orders 2025/2026.xlsx, Facturen 2026.xlsx (two tabs), the course
 -- catalogue, the Vimeo export, the MySQL users table and the colours in all of them.
 
-CREATE EXTENSION IF NOT EXISTS citext;
+CREATE SCHEMA IF NOT EXISTS extensions;                 -- where Supabase keeps extensions
+CREATE EXTENSION IF NOT EXISTS citext WITH SCHEMA extensions;
 
 -- ---------------------------------------------------------------- catalogue
 CREATE TABLE products (
